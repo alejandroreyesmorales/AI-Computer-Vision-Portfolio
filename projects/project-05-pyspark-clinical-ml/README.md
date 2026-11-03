@@ -27,3 +27,19 @@ The dataset contains **569 patient records** with 30 numeric features and a bina
 - **Key statistics:** The mean radius is ~14.13, with values ranging from 6.98 to 28.11.
 
 ![Diagnosis Distribution](images/diagnosis_distribution.png)
+
+## Machine Learning Pipeline
+
+The model is built using Spark MLlib's `Pipeline` API, which encapsulates the entire workflow:
+
+1. **`StringIndexer`**: Converts the text labels (`B`/`M`) into numeric values (`0.0`/`1.0`).
+2. **`VectorAssembler`**: Combines all 30 numerical features into a single `features` vector.
+3. **`RandomForestClassifier`**: A Random Forest model with 100 trees.
+
+### Results
+
+- **Train/Test Split:** 80% / 20% (random seed = 42).
+- **Evaluation Metric:** Area Under the ROC Curve (AUC).
+- **AUC Score:** **0.9961** (99.61%)
+
+The model shows excellent performance, correctly classifying the vast majority of cases in the test set.
