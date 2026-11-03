@@ -16,3 +16,14 @@ import os
 import sys
 os.environ['PYSPARK_PYTHON'] = sys.executable
 os.environ['PYSPARK_DRIVER_PYTHON'] = sys.executable
+```
+## Exploratory Data Analysis (EDA)
+
+The dataset contains **569 patient records** with 30 numeric features and a binary target (`diagnosis`).
+
+- **Class distribution:** 357 Benign (B) and 212 Malignant (M).
+- **Feature types:** All features are `double` (continuous), and the target is `string`.
+- **Data cleaning:** The original Kaggle CSV includes an empty column named `_c32` (or `Unnamed: 32`), which was dropped before analysis.
+- **Key statistics:** The mean radius is ~14.13, with values ranging from 6.98 to 28.11.
+
+![Diagnosis Distribution](images/diagnosis_distribution.png)
