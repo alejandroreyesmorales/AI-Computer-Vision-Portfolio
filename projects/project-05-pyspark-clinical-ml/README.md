@@ -43,3 +43,23 @@ The model is built using Spark MLlib's `Pipeline` API, which encapsulates the en
 - **AUC Score:** **0.9961** (99.61%)
 
 The model shows excellent performance, correctly classifying the vast majority of cases in the test set.
+
+## Model Optimization and Interpretability
+
+To improve the baseline model, a **CrossValidator** was used alongside a **ParamGridBuilder** to perform hyperparameter tuning. 
+
+- **Hyperparameters evaluated:** `numTrees` [50, 100] and `maxDepth` [5, 10].
+- **Cross-Validation:** 3 folds.
+- **Best Model Performance:** 
+  - **AUC:** 0.9978
+  - **Accuracy:** 97.67%
+
+### Feature Importance
+The Random Forest model revealed the most predictive features for distinguishing between benign and malignant tumors. The top predictors are all related to the "worst" (largest) measurements of the cell nuclei, which aligns with clinical oncological findings:
+
+1. `radius_worst` (15.7%)
+2. `area_worst` (15.0%)
+3. `concave points_worst` (14.6%)
+4. `perimeter_worst` (14.0%)
+
+![Feature Importance](images/feature_importance.png)
