@@ -63,3 +63,11 @@ The Random Forest model revealed the most predictive features for distinguishing
 4. `perimeter_worst` (14.0%)
 
 ![Feature Importance](images/feature_importance.png)
+
+## Conclusions and Future Work
+
+This project successfully demonstrated how to build an end-to-end Machine Learning pipeline using PySpark. 
+- The Random Forest model achieved an **AUC of 0.9978** and an **Accuracy of 97.67%**, proving the effectiveness of distributed feature engineering and hyperparameter tuning.
+- Feature importance analysis revealed that the "worst" (largest) measurements of the cell nuclei are the strongest predictors of malignancy.
+
+*Note: Model deployment and serving (e.g., via FastAPI) was intentionally left out of this project, as it is already extensively covered in Project 04 (AI Computer Vision MLOps).*
