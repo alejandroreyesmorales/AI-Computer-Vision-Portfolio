@@ -79,3 +79,10 @@ projects/project-05-pyspark-clinical-ml/models/
 projects/project-05-pyspark-clinical-ml/spark-warehouse/
 projects/project-05-pyspark-clinical-ml/metastore_db/
 projects/project-05-pyspark-clinical-ml/derby.log
+
+# Entornos virtuales
+.venv-aws/
+.venv/
+
+# Project 06 Data
+projects/project-06-aws-sagemaker-churn/data/
