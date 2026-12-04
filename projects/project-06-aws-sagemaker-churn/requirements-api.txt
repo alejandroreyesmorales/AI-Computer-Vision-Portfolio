@@ -1,0 +1,5 @@
+fastapi
+mangum
+pandas
+scikit-learn
+joblib

@@ -84,5 +84,7 @@ projects/project-05-pyspark-clinical-ml/derby.log
 .venv-aws/
 .venv/
 
-# Project 06 Data
+# Project 06 Data & Models
 projects/project-06-aws-sagemaker-churn/data/
+projects/project-06-aws-sagemaker-churn/models/
+*.joblib
