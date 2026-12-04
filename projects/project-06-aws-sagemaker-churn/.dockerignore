@@ -1,0 +1,15 @@
+# Ignorar el entorno virtual (pesa mucho y no se necesita)
+.venv-aws/
+
+# Ignorar los datos crudos (no se necesitan para predecir)
+data/
+
+# Ignorar scripts que no son de la API
+src/01_prepare_data.py
+src/02_train_sagemaker.py
+src/03_train_local.py
+
+# Ignorar archivos temporales o de git
+.git/
+.gitignore
+*.md
