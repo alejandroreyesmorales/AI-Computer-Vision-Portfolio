@@ -95,8 +95,9 @@ projects/project-06-aws-sagemaker-churn/models/
 # Project 7 - End-to-End Customer Churn
 # ============================================
 
-# Virtual environment (repository root)
-.venv-ML-AWS/
+# Virtual environment
+projects/end-to-end-customer-churn-prediction/.venv/
+projects/end-to-end-customer-churn-prediction/.venv-AWS-ML/
 
 # Local datasets
 projects/end-to-end-customer-churn-prediction/data/raw/
