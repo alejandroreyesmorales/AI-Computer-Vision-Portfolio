@@ -1,0 +1,18 @@
+{
+    "model_name": "Logistic_Regression",
+    "training_samples": 5634,
+    "number_of_input_features": 19,
+    "target_column": "Churn",
+    "selection_metric": "mean_validation_accuracy",
+    "mean_validation_accuracy": 0.802095977784117,
+    "std_validation_accuracy": 0.0129517484696978,
+    "model_parameters": {
+        "C": 1.0,
+        "solver": "lbfgs",
+        "max_iter": 1000,
+        "random_state": 42
+    },
+    "training_scope": "Complete original training partition",
+    "test_set_used": false,
+    "model_file": "final_model.joblib"
+}

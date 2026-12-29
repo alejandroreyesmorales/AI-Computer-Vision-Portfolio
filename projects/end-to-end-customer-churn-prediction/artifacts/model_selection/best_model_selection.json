@@ -1,0 +1,12 @@
+{
+    "selected_model": "Logistic_Regression",
+    "selection_metric": "mean_validation_accuracy",
+    "mean_validation_accuracy": 0.802095977784117,
+    "std_validation_accuracy": 0.0129517484696978,
+    "parameters": {
+        "C": 1.0,
+        "solver": "lbfgs",
+        "max_iter": 1000,
+        "random_state": 42
+    }
+}

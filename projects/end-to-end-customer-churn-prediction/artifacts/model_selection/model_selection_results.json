@@ -1,0 +1,61 @@
+[
+    {
+        "model": "Logistic_Regression",
+        "training_accuracies": [
+            0.8074106944752607,
+            0.8111826048369204,
+            0.8071888173951631,
+            0.8025293987131129,
+            0.80301685891748
+        ],
+        "validation_accuracies": [
+            0.7985803016858918,
+            0.782608695652174,
+            0.8021295474711624,
+            0.8163265306122449,
+            0.8108348134991119
+        ],
+        "mean_train_accuracy": 0.8062656748675874,
+        "std_train_accuracy": 0.0035656004729802274,
+        "mean_validation_accuracy": 0.802095977784117,
+        "std_validation_accuracy": 0.0129517484696978,
+        "parameters": {
+            "C": 1.0,
+            "solver": "lbfgs",
+            "max_iter": 1000,
+            "random_state": 42
+        }
+    },
+    {
+        "model": "XGBoost",
+        "training_accuracies": [
+            0.8653206123807411,
+            0.8646549811404481,
+            0.8626580874195695,
+            0.8613268249389838,
+            0.8564773735581189
+        ],
+        "validation_accuracies": [
+            0.7968056787932565,
+            0.782608695652174,
+            0.8101153504880213,
+            0.7994676131322094,
+            0.8108348134991119
+        ],
+        "mean_train_accuracy": 0.8620875758875723,
+        "std_train_accuracy": 0.0035150636654966783,
+        "mean_validation_accuracy": 0.7999664303129547,
+        "std_validation_accuracy": 0.01153963230679567,
+        "parameters": {
+            "n_estimators": 200,
+            "max_depth": 5,
+            "learning_rate": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "objective": "binary:logistic",
+            "eval_metric": "logloss",
+            "random_state": 42,
+            "n_jobs": -1
+        }
+    }
+]

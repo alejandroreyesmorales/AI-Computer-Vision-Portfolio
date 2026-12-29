@@ -278,3 +278,553 @@ Models will be evaluated using multiple classification metrics:
 | PR-AUC | Performance when identifying the minority churn class |
 
 Model selection will consider predictive performance, generalization, interpretability, and business relevance.
+
+---
+
+## Model Selection Strategy
+
+Two classification algorithms were evaluated to identify the most suitable model for customer churn prediction:
+
+- **Logistic Regression**
+- **XGBoost**
+
+Model selection was performed exclusively using the original training set (80% of the dataset), while the independent test set (20%) remained completely isolated.
+
+### Cross-Validation Strategy
+
+A stratified five-fold cross-validation strategy was implemented using `StratifiedKFold` with the following configuration:
+
+| Parameter | Value |
+|---|---|
+| Cross-validation strategy | StratifiedKFold |
+| Number of folds | 5 |
+| Shuffling | Enabled |
+| Random state | 42 |
+| Training dataset | 5,634 samples |
+| Test dataset | 1,409 samples |
+
+For each fold:
+
+1. Four folds were used to train the model.
+2. The remaining fold was used for validation.
+3. Training Accuracy and Validation Accuracy were calculated.
+4. The process was repeated until all five folds had been used for validation.
+
+The preprocessing pipeline was fitted independently within each fold. This ensured that imputation, numerical scaling, and categorical encoding were learned exclusively from the corresponding training folds, preventing data leakage.
+
+The mean and standard deviation of Training Accuracy and Validation Accuracy were calculated across the five folds.
+
+**Mean Validation Accuracy was defined as the exclusive model selection criterion.** Training Accuracy and the difference between training and validation performance were used only to analyze model generalization and potential overfitting.
+
+### Cross-Validation Results
+
+| Model | Mean Train Accuracy | Mean Validation Accuracy |
+|---|---:|---:|
+| Logistic Regression | 80.63% ± 0.36% | **80.21% ± 1.30%** |
+| XGBoost | 86.21% ± 0.35% | 80.00% ± 1.15% |
+
+### Model Selection Decision
+
+Logistic Regression was selected as the final model because it achieved the highest mean validation accuracy across the five folds.
+
+- **Logistic Regression:** 80.21%
+- **XGBoost:** 80.00%
+
+The difference was approximately 0.21 percentage points in favor of Logistic Regression.
+
+Although XGBoost achieved higher training accuracy, its validation accuracy was slightly lower. This indicates a larger training-validation gap and suggests a greater tendency to overfit under the evaluated configuration.
+
+Based exclusively on the predefined selection criterion, Logistic Regression was selected for final model training.
+
+The independent test set was not used during this selection process.
+
+---
+
+## Final Model Training
+
+After completing the model selection process, Logistic Regression was selected as the final classification algorithm.
+
+The selected model was retrained using the entire original training set, consisting of 5,634 customer records.
+
+The complete preprocessing and classification pipeline was fitted on the training data. This ensured that all preprocessing transformations were learned from the full training set before being applied to unseen customer data.
+
+### Training Configuration
+
+| Parameter | Value |
+|---|---|
+| Selected algorithm | Logistic Regression |
+| Training samples | 5,634 |
+| Input features | 19 |
+| Regularization | L2 |
+| Solver | L-BFGS |
+| Maximum iterations | 1,000 |
+| Random state | 42 |
+| Test set used | No |
+
+### Model Artifact and Metadata
+
+After training, the complete machine learning pipeline was serialized using Joblib.
+
+The following artifacts were generated:
+
+- `final_model.joblib`: Serialized preprocessing and classification pipeline.
+- `training_metadata.json`: Metadata containing the selected model, training configuration, sample count, and model selection results.
+
+The trained pipeline was also logged to MLflow as part of the final training experiment.
+
+The test set remained completely isolated throughout this process and was not accessed during final model training.
+
+This trained pipeline was subsequently used for technical validation and independent test evaluation.
+
+---
+
+## Final Model Evaluation
+
+After completing final model training, the selected Logistic Regression pipeline was evaluated using the independent test set, consisting of 1,409 customer records.
+
+This evaluation provides an estimate of the model's generalization performance on previously unseen customer data.
+
+### Test Set Performance
+
+The final model achieved the following results:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | **80.55%** |
+| Precision | 65.72% |
+| Recall | 55.88% |
+| F1-score | 60.40% |
+| ROC-AUC | 84.19% |
+| PR-AUC (Average Precision) | 63.34% |
+
+### Confusion Matrix
+
+The confusion matrix summarizes the model's classification results on the independent test set.
+
+| | Predicted: No Churn | Predicted: Churn |
+|---|---:|---:|
+| Actual: No Churn | 926 | 109 |
+| Actual: Churn | 165 | 209 |
+
+![Final Model Confusion Matrix](artifacts/final_evaluation/confusion_matrix.png)
+
+### Performance Interpretation
+
+The model achieved an overall accuracy of 80.55%, correctly classifying approximately 80.55% of customers in the test set.
+
+For the churn class:
+
+- **Precision (65.72%):** Of all customers predicted as churners, 65.72% actually discontinued the service.
+- **Recall (55.88%):** The model identified 55.88% of all customers who actually churned.
+- **F1-score (60.40%):** Represents the balance between precision and recall.
+- **ROC-AUC (84.19%):** Indicates the model's ability to distinguish between churn and non-churn customers across different classification thresholds.
+- **PR-AUC (63.34%):** Provides an additional assessment of the model's performance on the positive churn class.
+
+The confusion matrix shows that 209 churn customers were correctly identified, while 165 actual churn customers were classified as non-churn.
+
+These results provide a baseline for future improvements, particularly in increasing the model's ability to identify customers at risk of leaving.
+
+No additional model selection or hyperparameter tuning was performed using the test results.
+
+### Evaluation Artifacts
+
+The following outputs were generated and preserved:
+
+- `artifacts/final_evaluation/evaluation_results.json`
+- `artifacts/final_evaluation/confusion_matrix.png`
+
+---
+
+## MLflow Experiment Tracking
+
+MLflow was integrated into the project to track machine learning experiments, record model configurations, and maintain a reproducible training history.
+
+Two separate experiments were created to organize the modeling workflow:
+
+### 1. Customer Churn Model Selection
+
+The model selection experiment tracked the evaluation of Logistic Regression and XGBoost using five-fold stratified cross-validation.
+
+The following information was recorded:
+
+- Model hyperparameters.
+- Training Accuracy for each fold.
+- Validation Accuracy for each fold.
+- Mean and standard deviation of Training Accuracy.
+- Mean and standard deviation of Validation Accuracy.
+- Model selection information.
+
+### 2. Customer Churn Final Training
+
+After selecting Logistic Regression, a separate experiment was created to track the final training process.
+
+The experiment recorded:
+
+- Selected model configuration.
+- Cross-validation performance results.
+- Final training metadata.
+- Serialized machine learning pipeline.
+
+### Tracking Configuration
+
+During local development, MLflow was configured with a SQLite backend to persist experiment information.
+
+The local MLflow interface was used to inspect experiment runs, compare model performance, and review recorded parameters and metrics.
+
+This integration provides experiment traceability and establishes a foundation for extending experiment tracking to AWS-based training workflows.
+
+---
+
+## Project Structure
+
+The project is organized into modular components to separate data processing, model training, evaluation, experiment outputs, and future deployment infrastructure.
+
+```text
+end-to-end-customer-churn-prediction/
+│
+├── api/                            # Future FastAPI inference service
+│
+├── artifacts/
+│   ├── model_selection/
+│   │   ├── model_selection_results.csv
+│   │   ├── model_selection_results.json
+│   │   └── best_model_selection.json
+│   │
+│   ├── final_model/
+│   │   └── training_metadata.json
+│   │
+│   └── final_evaluation/
+│       ├── confusion_matrix.png
+│       └── evaluation_results.json
+│
+├── configs/                        # Configuration files
+│
+├── data/
+│   ├── external/
+│   ├── processed/
+│   └── raw/
+│
+├── infrastructure/
+│   └── aws/                        # Future AWS infrastructure
+│
+├── notebooks/
+│   └── 01_exploratory_data_analysis.ipynb
+│
+├── scripts/
+│   ├── download_data.py
+│   ├── test_preprocessing.py
+│   └── validate_processed_data.py
+│
+├── src/
+│   ├── data/
+│   │   └── preprocessing.py
+│   │
+│   ├── evaluation/
+│   │   ├── validate_final_model.py
+│   │   └── evaluate_final_model.py
+│   │
+│   └── training/
+│       ├── model_selection.py
+│       └── train_final_model.py
+│
+├── .env.example
+├── README.md
+└── requirements.txt
+```
+
+### Project Organization
+
+- **`data/`**: Dataset storage, including raw, processed, and external data.
+- **`notebooks/`**: Exploratory data analysis and experimentation.
+- **`scripts/`**: Utility scripts for dataset acquisition and preprocessing validation.
+- **`src/data/`**: Data loading, cleaning, and preprocessing pipelines.
+- **`src/training/`**: Cross-validation model selection and final model training.
+- **`src/evaluation/`**: Technical validation and independent model evaluation.
+- **`artifacts/`**: Model selection results, final evaluation outputs, and training metadata.
+- **`api/`**: Reserved for the future inference API.
+- **`configs/`**: Reserved for project and deployment configuration files.
+- **`infrastructure/aws/`**: Reserved for AWS infrastructure definitions.
+
+### Version Control Strategy
+
+Git is used to version source code, configuration files, documentation, and selected experiment outputs.
+
+Large or environment-specific files are excl---
+
+## Project Structure
+
+The project is organized into modular components to separate data processing, model training, evaluation, experiment outputs, and future deployment infrastructure.
+
+```text
+end-to-end-customer-churn-prediction/
+│
+├── api/                            # Future FastAPI inference service
+│
+├── artifacts/
+│   ├── model_selection/
+│   │   ├── model_selection_results.csv
+│   │   ├── model_selection_results.json
+│   │   └── best_model_selection.json
+│   │
+│   ├── final_model/
+│   │   └── training_metadata.json
+│   │
+│   └── final_evaluation/
+│       ├── confusion_matrix.png
+│       └── evaluation_results.json
+│
+├── configs/                        # Configuration files
+│
+├── data/
+│   ├── external/
+│   ├── processed/
+│   └── raw/
+│
+├── infrastructure/
+│   └── aws/                        # Future AWS infrastructure
+│
+├── notebooks/
+│   └── 01_exploratory_data_analysis.ipynb
+│
+├── scripts/
+│   ├── download_data.py
+│   ├── test_preprocessing.py
+│   └── validate_processed_data.py
+│
+├── src/
+│   ├── data/
+│   │   └── preprocessing.py
+│   │
+│   ├── evaluation/
+│   │   ├── validate_final_model.py
+│   │   └── evaluate_final_model.py
+│   │
+│   └── training/
+│       ├── model_selection.py
+│       └── train_final_model.py
+│
+├── .env.example
+├── README.md
+└── requirements.txt
+```
+
+### Project Organization
+
+- **`data/`**: Dataset storage, including raw, processed, and external data.
+- **`notebooks/`**: Exploratory data analysis and experimentation.
+- **`scripts/`**: Utility scripts for dataset acquisition and preprocessing validation.
+- **`src/data/`**: Data loading, cleaning, and preprocessing pipelines.
+- **`src/training/`**: Cross-validation model selection and final model training.
+- **`src/evaluation/`**: Technical validation and independent model evaluation.
+- **`artifacts/`**: Model selection results, final evaluation outputs, and training metadata.
+- **`api/`**: Reserved for the future inference API.
+- **`configs/`**: Reserved for project and deployment configuration files.
+- **`infrastructure/aws/`**: Reserved for AWS infrastructure definitions.
+
+### Version Control Strategy
+
+Git is used to version source code, configuration files, documentation, and selected experiment outputs.
+
+Large or environment-specific files are excluded from version control, including:
+
+- Raw and processed datasets.
+- Serialized model binaries.
+- Python virtual environments.
+- Local MLflow database files.
+- Temporary files and logs.
+
+Model selection results, final evaluation metrics, confusion matrix, and final training metadata are retained in the repository to document the experimental results and support reproducibility.uded from version control, including:
+
+- Raw and processed datasets.
+- Serialized model binaries.
+- Python virtual environments.
+- Local MLflow database files.
+- Temporary files and logs.
+
+Model selection results, final evaluation metrics, confusion matrix, and final training metadata are retained in the repository to document the experimental results and support reproducibility.
+
+---
+
+## Local Development Setup
+
+### Requirements
+
+- Python 3.12
+- Git
+- Visual Studio Code (recommended)
+
+### 1. Clone the Repository
+
+From the repository root:
+
+```bash
+git clone https://github.com/alejandroreyesmorales/AI-Computer-Vision-Portfolio.git
+cd AI-Computer-Vision-Portfolio/projects/end-to-end-customer-churn-prediction
+```
+
+### 2. Create and Activate the Virtual Environment
+
+```bash
+python3.12 -m venv .venv-AWS-ML
+source .venv-AWS-ML/bin/activate
+```
+
+### 3. Install Dependencies
+
+Install the project dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Verify package compatibility:
+
+```bash
+python -m pip check
+```
+
+### 4. Download the Dataset
+
+The dataset is publicly available on Kaggle:
+
+[IBM Telco Customer Churn Dataset](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
+
+The original CSV file is expected at:
+
+```text
+data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv
+```
+
+The project includes a dataset acquisition script:
+
+```bash
+python scripts/download_data.py
+```
+
+### 5. Run the Preprocessing Workflow
+
+Execute the preprocessing validation scripts:
+
+```bash
+python scripts/test_preprocessing.py
+python scripts/validate_processed_data.py
+```
+
+### 6. Run Model Selection
+
+Execute the five-fold stratified cross-validation experiments:
+
+```bash
+python -m src.training.model_selection
+```
+
+This process evaluates Logistic Regression and XGBoost and records the results in MLflow.
+
+### 7. Train the Final Model
+
+After model selection:
+
+```bash
+python -m src.training.train_final_model
+```
+
+The selected Logistic Regression pipeline is trained using the complete training set.
+
+### 8. Validate the Final Model
+
+Run the technical validation:
+
+```bash
+python -m src.evaluation.validate_final_model
+```
+
+### 9. Evaluate the Final Model
+
+The independent test evaluation is performed after final model training:
+
+```bash
+python -m src.evaluation.evaluate_final_model
+```
+
+This step calculates the final classification metrics and generates the confusion matrix.
+
+**Note:** The final test evaluation should not be used to select or tune the model. It is intended exclusively to assess the generalization performance of the already selected and trained pipeline.
+
+### 10. Launch the MLflow Interface
+
+To inspect the recorded experiments, start the local MLflow server:
+
+```bash
+mlflow server \
+  --backend-store-uri sqlite:///mlflow.db \
+  --host 127.0.0.1 \
+  --port 5000 \
+  --allowed-hosts "localhost,localhost:5000,127.0.0.1,127.0.0.1:5000"
+```
+
+Open the following address in your browser:
+
+```text
+http://127.0.0.1:5000
+```
+
+---
+
+## AWS Cloud Architecture
+
+The next development phase will extend the locally validated machine learning pipeline into a cloud-based architecture using Amazon Web Services (AWS).
+
+The objective is to operationalize the trained model through managed training infrastructure, model versioning, containerized inference, and serverless deployment.
+
+### Planned AWS Components
+
+| Service / Technology | Responsibility |
+|---|---|
+| Amazon S3 | Store datasets, model artifacts, and training outputs |
+| Amazon SageMaker | Execute managed machine learning training jobs |
+| MLflow | Track experiments and training metrics |
+| SageMaker Model Registry | Manage model versions and approval workflows |
+| FastAPI | Provide the model inference API |
+| Docker | Containerize the inference application |
+| Amazon ECR | Store and manage Docker images |
+| AWS Lambda | Execute serverless model inference |
+| Amazon API Gateway | Expose the inference API through HTTP endpoints |
+| Amazon CloudWatch | Monitor application execution and logs |
+| GitHub Actions | Automate testing and CI/CD workflows |
+
+### Planned Machine Learning Workflow
+
+The cloud training workflow will follow these steps:
+
+1. Upload the dataset and required training files to Amazon S3.
+2. Submit a SageMaker Training Job using the project training code.
+3. Track training experiments and evaluation metrics using MLflow.
+4. Register the resulting model in SageMaker Model Registry.
+5. Review and approve the selected model version for deployment.
+
+### Planned Inference Architecture
+
+The inference service will expose an HTTP API to receive customer information and return churn predictions.
+
+The planned request flow is:
+
+1. A client sends customer information through an HTTP request.
+2. Amazon API Gateway receives the request.
+3. AWS Lambda executes the containerized inference application.
+4. The FastAPI application loads the approved model artifact.
+5. The model generates a churn prediction and its associated probability.
+6. The API returns the prediction results to the client.
+
+The inference response will be designed to provide useful information for customer risk assessment and retention prioritization.
+
+### CI/CD and Monitoring
+
+GitHub Actions will be integrated to automate software validation and deployment workflows.
+
+Amazon CloudWatch will be used to monitor application logs and execution behavior, providing visibility into the deployed inference service.
+
+### Architecture Development Status
+
+The AWS architecture described in this section represents the planned deployment approach. The local preprocessing, model selection, final training, and independent evaluation stages have been completed.
+
+AWS infrastructure, cloud training, API deployment, and CI/CD integration will be implemented in subsequent development stages.
