@@ -50,7 +50,7 @@ TARGET_COLUMN = "Churn"
 MODEL_CONFIGS = {
     "Logistic_Regression": {
         "model": LogisticRegression(
-            C=1.0,
+            alpha=1.0,
             solver="lbfgs",
             max_iter=1000,
             random_state=RANDOM_STATE,
@@ -102,13 +102,37 @@ def load_training_data() -> tuple[pd.DataFrame, pd.Series]:
     The test partition remains untouched.
     """
 
-    X_train = joblib.load(
-        DATA_DIR / "X_train_raw.joblib"
-    )
+    X_train_path = DATA_DIR / "X_train_raw.joblib"
+    y_train_path = DATA_DIR / "y_train.csv"
 
-    y_train = pd.read_csv(
-        DATA_DIR / "y_train.csv"
-    )[TARGET_COLUMN]
+    if not X_train_path.exists():
+        raise FileNotFoundError(
+            f"Training features not found: {X_train_path}"
+        )
+
+    if not y_train_path.exists():
+        raise FileNotFoundError(
+            f"Training target not found: {y_train_path}"
+        )
+
+    X_train = joblib.load(X_train_path)
+
+    y_train = pd.read_csv(y_train_path)[TARGET_COLUMN]
+
+    if not isinstance(X_train, pd.DataFrame):
+        raise TypeError(
+            "X_train must be a pandas DataFrame."
+        )
+
+    if X_train.empty:
+        raise ValueError(
+            "The training feature dataset is empty."
+        )
+
+    if y_train.empty:
+        raise ValueError(
+            "The training target dataset is empty."
+        )
 
     if len(X_train) != len(y_train):
         raise ValueError(
@@ -125,10 +149,14 @@ def load_training_data() -> tuple[pd.DataFrame, pd.Series]:
             "Unexpected target values. Expected binary values 0 and 1."
         )
 
-    if not isinstance(X_train, pd.DataFrame):
-        raise TypeError(
-            "X_train must be a pandas DataFrame."
+    if X_train.isna().all(axis=0).any():
+        raise ValueError(
+            "At least one training feature contains only missing values."
         )
+
+    print("\nTraining dataset loaded successfully.")
+    print(f"Samples: {len(X_train)}")
+    print(f"Features: {X_train.shape[1]}")
 
     return X_train, y_train
 
@@ -235,6 +263,7 @@ def evaluate_model(
         mlflow.log_param("n_splits", N_SPLITS)
         mlflow.log_param("shuffle", True)
         mlflow.log_param("cv_random_state", RANDOM_STATE)
+
         mlflow.log_param(
             "selection_metric",
             "mean_validation_accuracy",
@@ -244,6 +273,15 @@ def evaluate_model(
             "training_samples",
             len(X_train),
         )
+
+        # Log the effective alpha for Logistic Regression.
+        if model_name == "Logistic_Regression":
+            effective_alpha = 1.0 / parameters["C"]
+
+            mlflow.log_param(
+                "effective_alpha",
+                effective_alpha,
+            )
 
         # Execute cross-validation.
         for fold, (train_indices, val_indices) in enumerate(

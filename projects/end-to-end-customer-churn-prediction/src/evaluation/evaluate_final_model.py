@@ -61,6 +61,7 @@ POSITIVE_CLASS = 1
 # ============================================================
 
 def load_model(model_path: Path):
+    """Load the previously trained final model."""
 
     if not model_path.exists():
         raise FileNotFoundError(
@@ -68,6 +69,21 @@ def load_model(model_path: Path):
         )
 
     model = joblib.load(model_path)
+
+    if not hasattr(model, "predict"):
+        raise TypeError(
+            "Loaded model does not implement predict()."
+        )
+
+    if not hasattr(model, "predict_proba"):
+        raise TypeError(
+            "Loaded model does not implement predict_proba()."
+        )
+
+    if not hasattr(model, "classes_"):
+        raise AttributeError(
+            "Loaded model does not expose classes_."
+        )
 
     print("Final model loaded successfully.")
 
@@ -81,7 +97,7 @@ def load_model(model_path: Path):
 def load_test_data(
     X_test_path: Path,
     y_test_path: Path,
-):
+) -> tuple[pd.DataFrame, pd.Series]:
 
     if not X_test_path.exists():
         raise FileNotFoundError(
@@ -97,6 +113,16 @@ def load_test_data(
 
     y_test_df = pd.read_csv(y_test_path)
 
+    if not isinstance(X_test, pd.DataFrame):
+        raise TypeError(
+            "X_test must be a pandas DataFrame."
+        )
+
+    if X_test.empty:
+        raise ValueError(
+            "Test dataset is empty."
+        )
+
     if TARGET_COLUMN not in y_test_df.columns:
         raise ValueError(
             f"Target column '{TARGET_COLUMN}' not found."
@@ -109,24 +135,71 @@ def load_test_data(
             "Test features and target have different lengths."
         )
 
-    if X_test.empty:
-        raise ValueError("Test dataset is empty.")
-
     if y_test.isna().any():
-        raise ValueError("Test target contains missing values.")
+        raise ValueError(
+            "Test target contains missing values."
+        )
+
+    if not set(y_test.unique()).issubset({0, 1}):
+        raise ValueError(
+            "Unexpected target values. Expected 0 and 1."
+        )
+
+    if y_test.nunique() != 2:
+        raise ValueError(
+            "Both target classes must be present in the test set."
+        )
 
     print("Test dataset loaded successfully.")
     print(f"Test samples: {len(X_test)}")
     print(f"Input features: {X_test.shape[1]}")
+    print(f"Target distribution:\n{y_test.value_counts()}")
 
     return X_test, y_test
 
 
 # ============================================================
-# 4. GENERATE TEST PREDICTIONS
+# 4. VALIDATE FEATURE COMPATIBILITY
 # ============================================================
 
-def generate_predictions(model, X_test):
+def validate_feature_compatibility(
+    model,
+    X_test: pd.DataFrame,
+) -> None:
+    """Verify that test features match the model input schema."""
+
+    expected_features = getattr(
+        model,
+        "feature_names_in_",
+        None,
+    )
+
+    if expected_features is None:
+        raise AttributeError(
+            "The trained model does not expose feature_names_in_. "
+            "Cannot verify the input feature schema."
+        )
+
+    expected_features = list(expected_features)
+    actual_features = X_test.columns.tolist()
+
+    if actual_features != expected_features:
+        raise ValueError(
+            "Test feature columns do not match the model's "
+            "training feature columns or their order."
+        )
+
+    print("Test feature schema matches the trained model.")
+
+
+# ============================================================
+# 5. GENERATE TEST PREDICTIONS
+# ============================================================
+
+def generate_predictions(
+    model,
+    X_test: pd.DataFrame,
+) -> tuple[np.ndarray, np.ndarray]:
 
     predictions = model.predict(X_test)
 
@@ -137,6 +210,11 @@ def generate_predictions(model, X_test):
     if POSITIVE_CLASS not in classes:
         raise ValueError(
             "Positive class 1 not found in model classes."
+        )
+
+    if probabilities.shape != (len(X_test), len(classes)):
+        raise ValueError(
+            "Unexpected probability matrix dimensions."
         )
 
     positive_class_index = classes.index(POSITIVE_CLASS)
@@ -160,14 +238,14 @@ def generate_predictions(model, X_test):
 
 
 # ============================================================
-# 5. CALCULATE FINAL METRICS
+# 6. CALCULATE FINAL METRICS
 # ============================================================
 
 def calculate_metrics(
-    y_test,
-    predictions,
-    churn_probabilities,
-):
+    y_test: pd.Series,
+    predictions: np.ndarray,
+    churn_probabilities: np.ndarray,
+) -> dict:
 
     metrics = {
         "accuracy": accuracy_score(
@@ -203,10 +281,10 @@ def calculate_metrics(
 
 
 # ============================================================
-# 6. DISPLAY METRICS
+# 7. DISPLAY METRICS
 # ============================================================
 
-def display_metrics(metrics: dict):
+def display_metrics(metrics: dict) -> None:
 
     print("\nFINAL TEST METRICS")
     print("-" * 45)
@@ -220,14 +298,14 @@ def display_metrics(metrics: dict):
 
 
 # ============================================================
-# 7. GENERATE CONFUSION MATRIX
+# 8. GENERATE CONFUSION MATRIX
 # ============================================================
 
 def generate_confusion_matrix(
-    y_test,
-    predictions,
+    y_test: pd.Series,
+    predictions: np.ndarray,
     output_dir: Path,
-):
+) -> np.ndarray:
 
     cm = confusion_matrix(
         y_test,
@@ -276,13 +354,13 @@ def generate_confusion_matrix(
 
 
 # ============================================================
-# 8. GENERATE CLASSIFICATION REPORT
+# 9. GENERATE CLASSIFICATION REPORT
 # ============================================================
 
 def generate_classification_report(
-    y_test,
-    predictions,
-):
+    y_test: pd.Series,
+    predictions: np.ndarray,
+) -> dict:
 
     report = classification_report(
         y_test,
@@ -316,15 +394,16 @@ def generate_classification_report(
 
 
 # ============================================================
-# 9. SAVE EVALUATION RESULTS
+# 10. SAVE EVALUATION RESULTS
 # ============================================================
 
 def save_evaluation_results(
     metrics: dict,
     confusion_matrix_values: np.ndarray,
     classification_report_values: dict,
+    test_samples: int,
     output_dir: Path,
-):
+) -> None:
 
     output_dir.mkdir(
         parents=True,
@@ -337,7 +416,7 @@ def save_evaluation_results(
         ).isoformat(),
         "model": "Logistic_Regression",
         "evaluation_dataset": "Independent Test Set",
-        "test_samples": 1409,
+        "test_samples": int(test_samples),
         "test_set_used_for_model_selection": False,
         "metrics": {
             name: float(value)
@@ -370,10 +449,10 @@ def save_evaluation_results(
 
 
 # ============================================================
-# 10. MAIN
+# 11. MAIN
 # ============================================================
 
-def main():
+def main() -> None:
 
     print("=" * 65)
     print("CUSTOMER CHURN - FINAL MODEL EVALUATION")
@@ -393,6 +472,13 @@ def main():
     X_test, y_test = load_test_data(
         X_TEST_PATH,
         Y_TEST_PATH,
+    )
+
+    print("\nValidating feature compatibility...")
+
+    validate_feature_compatibility(
+        model,
+        X_test,
     )
 
     print("\nGenerating predictions...")
@@ -424,10 +510,11 @@ def main():
     )
 
     save_evaluation_results(
-        metrics,
-        cm,
-        report,
-        OUTPUT_DIR,
+        metrics=metrics,
+        confusion_matrix_values=cm,
+        classification_report_values=report,
+        test_samples=len(y_test),
+        output_dir=OUTPUT_DIR,
     )
 
     print("\n" + "=" * 65)

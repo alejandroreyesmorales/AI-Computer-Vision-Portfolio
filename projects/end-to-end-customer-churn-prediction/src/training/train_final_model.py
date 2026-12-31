@@ -46,9 +46,7 @@ TARGET_COLUMN = "Churn"
 # ============================================================
 
 def load_model_selection() -> dict:
-    """
-    Load the model selected during Model Selection.
-    """
+    """Load the model selected during Model Selection."""
 
     selection_path = (
         MODEL_SELECTION_DIR / "best_model_selection.json"
@@ -104,7 +102,15 @@ def load_training_data() -> tuple[pd.DataFrame, pd.Series]:
 
     X_train = joblib.load(X_train_path)
 
-    y_train = pd.read_csv(y_train_path)[TARGET_COLUMN]
+    y_train_df = pd.read_csv(y_train_path)
+
+    if TARGET_COLUMN not in y_train_df.columns:
+        raise ValueError(
+            f"Target column '{TARGET_COLUMN}' not found "
+            "in training target file."
+        )
+
+    y_train = y_train_df[TARGET_COLUMN]
 
     if not isinstance(X_train, pd.DataFrame):
         raise TypeError(
@@ -165,7 +171,7 @@ def build_final_pipeline(
     )
 
     # Convert the selected C parameter to alpha.
-    # alpha = 1 / C preserves the regularization strength.
+    # alpha = 1 / C preserves the original regularization.
     regularization_c = parameters.get("C", 1.0)
 
     if regularization_c <= 0:
@@ -173,8 +179,10 @@ def build_final_pipeline(
             "The Logistic Regression C parameter must be positive."
         )
 
+    regularization_alpha = 1.0 / regularization_c
+
     model = LogisticRegression(
-        alpha=1.0 / regularization_c,
+        alpha=regularization_alpha,
         solver=parameters.get("solver", "lbfgs"),
         max_iter=parameters.get("max_iter", 1000),
         random_state=parameters.get("random_state", 42),
@@ -218,9 +226,7 @@ def train_final_model(
     X_train: pd.DataFrame,
     y_train: pd.Series,
 ) -> Pipeline:
-    """
-    Fit the complete pipeline using all original training samples.
-    """
+    """Fit the complete pipeline using all original training samples."""
 
     print("\nTraining final model...")
 
@@ -353,6 +359,14 @@ def main() -> None:
         # Log selected model parameters.
         mlflow.log_params(
             selection["parameters"]
+        )
+
+        # Log effective alpha used by Scikit-learn.
+        regularization_c = selection["parameters"].get("C", 1.0)
+
+        mlflow.log_param(
+            "effective_alpha",
+            1.0 / regularization_c,
         )
 
         # Log selection results.

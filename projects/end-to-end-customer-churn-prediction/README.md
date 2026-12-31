@@ -772,59 +772,351 @@ http://127.0.0.1:5000
 
 ## AWS Cloud Architecture
 
-The next development phase will extend the locally validated machine learning pipeline into a cloud-based architecture using Amazon Web Services (AWS).
+The next development phase will extend the locally developed and evaluated machine learning workflow into a cloud-based architecture using Amazon Web Services (AWS).
 
-The objective is to operationalize the trained model through managed training infrastructure, model versioning, containerized inference, and serverless deployment.
+The main objective is to build an end-to-end machine learning solution that uses Amazon SageMaker for model training and experiment tracking, Amazon S3 for data and model artifact storage, and a serverless inference architecture based on AWS Lambda and Amazon API Gateway.
+
+The cloud implementation will follow MLOps principles, including reproducible training workflows, experiment tracking, model versioning, deployment automation, and application monitoring.
 
 ### Planned AWS Components
 
 | Service / Technology | Responsibility |
 |---|---|
-| Amazon S3 | Store datasets, model artifacts, and training outputs |
-| Amazon SageMaker | Execute managed machine learning training jobs |
-| MLflow | Track experiments and training metrics |
-| SageMaker Model Registry | Manage model versions and approval workflows |
-| FastAPI | Provide the model inference API |
-| Docker | Containerize the inference application |
-| Amazon ECR | Store and manage Docker images |
+| Amazon S3 | Store datasets, model artifacts, training outputs, and evaluation results |
+| Amazon SageMaker | Execute managed machine learning training jobs and model evaluation |
+| MLflow | Track training experiments, parameters, metrics, and model artifacts |
+| SageMaker Model Registry | Manage model versions and model approval workflows |
+| Docker | Package the inference application and its dependencies |
+| Amazon ECR | Store and manage container images used by AWS Lambda |
 | AWS Lambda | Execute serverless model inference |
-| Amazon API Gateway | Expose the inference API through HTTP endpoints |
-| Amazon CloudWatch | Monitor application execution and logs |
-| GitHub Actions | Automate testing and CI/CD workflows |
+| Amazon API Gateway | Expose the inference service through HTTP endpoints |
+| Amazon CloudWatch | Monitor application execution, logs, and operational behavior |
+| GitHub Actions | Automate software validation and CI/CD workflows |
 
 ### Planned Machine Learning Workflow
 
-The cloud training workflow will follow these steps:
+The cloud training workflow will be implemented using Amazon SageMaker and will follow these steps:
 
-1. Upload the dataset and required training files to Amazon S3.
-2. Submit a SageMaker Training Job using the project training code.
-3. Track training experiments and evaluation metrics using MLflow.
-4. Register the resulting model in SageMaker Model Registry.
-5. Review and approve the selected model version for deployment.
+1. Store the dataset and required training files in Amazon S3.
+2. Configure and execute SageMaker Training Jobs using the project's training code.
+3. Evaluate candidate machine learning models using a consistent experimental methodology.
+4. Track model parameters, training metrics, and evaluation results using MLflow.
+5. Select the best-performing model based on the defined evaluation criteria.
+6. Store the selected model artifacts in Amazon S3.
+7. Register the selected model version in SageMaker Model Registry.
+8. Review and approve the model version before making it available for deployment.
+
+The cloud training process will be independent of the local experimental training workflow. The model deployed in AWS will be trained and selected through the SageMaker workflow.
 
 ### Planned Inference Architecture
 
-The inference service will expose an HTTP API to receive customer information and return churn predictions.
+The production inference service will use a serverless architecture based on AWS Lambda and Amazon API Gateway.
+
+The model will be trained through Amazon SageMaker, and its resulting artifact will be made available to the inference application for prediction requests.
 
 The planned request flow is:
 
 1. A client sends customer information through an HTTP request.
-2. Amazon API Gateway receives the request.
-3. AWS Lambda executes the containerized inference application.
-4. The FastAPI application loads the approved model artifact.
-5. The model generates a churn prediction and its associated probability.
-6. The API returns the prediction results to the client.
+2. Amazon API Gateway receives and routes the request.
+3. AWS Lambda executes the inference application using a container image stored in Amazon ECR.
+4. The Lambda application loads the approved model artifact from Amazon S3 when required.
+5. The application preprocesses the customer information using the same preprocessing pipeline used during model training.
+6. The model generates the customer churn probability and prediction.
+7. The application assigns a customer risk category based on the prediction probability.
+8. The API returns the prediction results to the client.
 
 The inference response will be designed to provide useful information for customer risk assessment and retention prioritization.
+
+The production inference architecture will be implemented independently of the local FastAPI prototype. The local API will remain part of the project's development and experimentation history, while AWS Lambda and API Gateway will provide the cloud-based inference service.
 
 ### CI/CD and Monitoring
 
 GitHub Actions will be integrated to automate software validation and deployment workflows.
 
-Amazon CloudWatch will be used to monitor application logs and execution behavior, providing visibility into the deployed inference service.
+The CI/CD workflow will progressively incorporate:
+
+- Source code validation.
+- Automated testing.
+- Docker image building.
+- Container image publishing to Amazon ECR.
+- Deployment updates for the AWS Lambda inference application.
+
+Amazon CloudWatch will be used to monitor application logs, Lambda execution, errors, and operational behavior.
+
+These components will provide visibility into the deployed inference service and support the maintenance of the cloud-based application.
 
 ### Architecture Development Status
 
-The AWS architecture described in this section represents the planned deployment approach. The local preprocessing, model selection, final training, and independent evaluation stages have been completed.
+The project has completed its initial local machine learning development and evaluation stages, including:
 
-AWS infrastructure, cloud training, API deployment, and CI/CD integration will be implemented in subsequent development stages.
+- Dataset acquisition and preprocessing.
+- Exploratory data analysis.
+- Model selection using stratified cross-validation.
+- Final local model training and independent test evaluation.
+- MLflow experiment tracking in the local development environment.
+- Probability calibration analysis.
+- Customer risk segmentation.
+- Individual and global model explainability using SHAP.
+- Development and validation of a local inference API.
+
+The local model and inference API serve as experimental development artifacts and are not considered the final production deployment.
+
+The AWS implementation is the next development phase. It will include:
+
+- SageMaker-based model training and evaluation.
+- Cloud experiment tracking and model version management.
+- Model registration and approval workflows.
+- Containerized serverless inference using AWS Lambda and Amazon ECR.
+- HTTP API exposure through Amazon API Gateway.
+- Cloud monitoring with Amazon CloudWatch.
+- CI/CD integration using GitHub Actions.
+
+The final objective is to deliver a reproducible, scalable, and maintainable end-to-end customer churn prediction solution using AWS services and MLOps practices.
+## Probability Calibration Analysis
+
+Beyond classification performance, probability calibration was analyzed to assess whether the predicted churn probabilities accurately reflect the observed frequency of customer churn.
+
+A well-calibrated model provides more reliable probability estimates, which are particularly useful for customer risk segmentation and retention prioritization.
+
+### Calibration Methodology
+
+Probability calibration was evaluated using out-of-fold (OOF) predictions generated exclusively from the original training dataset.
+
+The following strategy was implemented:
+
+- Five-fold stratified cross-validation.
+- Out-of-fold probability predictions using the selected Logistic Regression pipeline.
+- Each customer received a probability prediction from a model that had not been trained on that customer's fold.
+- The independent test set was not used during this analysis.
+
+### Calibration Results
+
+| Metric | Result |
+|---|---:|
+| Brier Score | **0.1351** |
+| Baseline Brier Score | 0.1949 |
+| Log Loss | 0.4167 |
+| Training Churn Prevalence | 26.54% |
+
+The model achieved a Brier Score of 0.1351, outperforming the baseline Brier Score of 0.1949 based on the overall training-set churn prevalence.
+
+This represents an approximately 30.7% reduction in Brier Score relative to the baseline.
+
+### Calibration Curve
+
+![Probability Calibration Curve](artifacts/probability_calibration/calibration_curve.png)
+
+The calibration curve compares the average predicted churn probability with the observed churn frequency across probability intervals.
+
+The results indicate that the model provides useful probability estimates, with some deviations between predicted and observed frequencies across individual intervals.
+
+### Evaluation Artifacts
+
+The following outputs were generated:
+
+- `artifacts/probability_calibration/oof_predictions.csv`
+- `artifacts/probability_calibration/calibration_metrics.json`
+- `artifacts/probability_calibration/calibration_curve.png`
+
+**Note:** This analysis evaluates probability calibration using training out-of-fold predictions. Independent calibration assessment on unseen data remains a separate validation step.
+
+---
+
+## Customer Risk Segmentation
+
+To translate individual churn probabilities into actionable customer risk categories, an exploratory risk segmentation analysis was performed using out-of-fold predictions from the training dataset.
+
+The objective was to group customers into three risk levels based on their estimated probability of churn.
+
+### Risk Classification Thresholds
+
+The following initial probability thresholds were established:
+
+| Risk Level | Probability Range |
+|---|---|
+| Low | P(churn) < 0.187 |
+| Medium | 0.187 <= P(churn) < 0.395 |
+| High | P(churn) >= 0.395 |
+
+These thresholds were selected based on the observed probability distribution and churn rates across ten exploratory probability segments.
+
+### Risk Profile Results
+
+| Risk Level | Customers | Customer Distribution | Observed Churn Rate | Mean Predicted Probability |
+|---|---:|---:|---:|---:|
+| Low | 2,823 | 50.11% | 6.70% | 6.21% |
+| Medium | 1,123 | 19.93% | 27.43% | 27.99% |
+| High | 1,688 | 29.96% | 59.12% | 59.65% |
+
+### Risk Profile Visualization
+
+![Customer Risk Profile](artifacts/risk_analysis/risk_profile_churn_rates.png)
+
+The results show a clear separation between the three risk categories:
+
+- **Low Risk:** Customers in this segment exhibit a relatively low observed churn rate.
+- **Medium Risk:** Customers show an observed churn rate close to the overall training-set churn prevalence.
+- **High Risk:** Customers exhibit a substantially higher observed churn rate, making this segment particularly relevant for retention prioritization.
+
+The High Risk segment contains approximately 29.96% of customers while accounting for 66.76% of observed churners in the training out-of-fold predictions.
+
+### Business Interpretation
+
+The risk segmentation provides a practical mechanism for prioritizing customer retention efforts.
+
+Potential applications include:
+
+1. Monitoring customers classified as High Risk.
+2. Prioritizing retention campaigns based on estimated churn probability.
+3. Identifying customers requiring additional engagement.
+4. Allocating retention resources according to customer risk levels.
+
+### Evaluation Artifacts
+
+- `artifacts/risk_analysis/risk_profile_summary.csv`
+- `artifacts/risk_analysis/risk_profile_metadata.json`
+- `artifacts/risk_analysis/risk_profile_churn_rates.png`
+- `artifacts/risk_analysis/risk_segment_summary.csv`
+- `artifacts/risk_analysis/probability_distribution.png`
+- `artifacts/risk_analysis/churn_rate_by_segment.png`
+
+**Note:** The thresholds are exploratory and derived from training out-of-fold predictions. They have not been optimized using business costs or retention benefits, nor independently validated on the test set.
+
+
+---
+
+## Model Explainability with SHAP
+
+Model explainability was incorporated to understand the contribution of individual customer attributes to churn predictions.
+
+SHAP (SHapley Additive exPlanations) was used to interpret the Logistic Regression model at both individual and global levels.
+
+The analysis was performed using the trained preprocessing and classification pipeline.
+
+### Explainability Methodology
+
+The implementation used:
+
+- SHAP LinearExplainer.
+- A background dataset containing 100 randomly selected training observations.
+- The fitted preprocessing pipeline.
+- Grouped SHAP contributions mapped back to the 19 original customer features.
+
+The 45 transformed features generated by preprocessing were aggregated into their corresponding original input variables.
+
+This approach allows explanations to be presented using meaningful customer attributes instead of individual one-hot encoded variables.
+
+### Global Feature Importance
+
+Global feature importance was calculated as the mean absolute grouped SHAP contribution across 1,000 randomly sampled training observations.
+
+The five most influential original features were:
+
+| Rank | Feature | Mean Absolute SHAP |
+|---:|---|---:|
+| 1 | tenure | 1.0981 |
+| 2 | InternetService | 0.5826 |
+| 3 | MonthlyCharges | 0.5133 |
+| 4 | Contract | 0.5002 |
+| 5 | TotalCharges | 0.4394 |
+
+![Global SHAP Feature Importance](artifacts/shap_analysis/shap_global_importance.png)
+
+![Global SHAP Summary](artifacts/shap_analysis/shap_global_summary.png)
+
+### Individual Customer Explainability
+
+The implementation also supports individual customer explanations.
+
+For each prediction, SHAP contributions are grouped by original customer feature and separated into:
+
+- Factors increasing the estimated churn risk.
+- Factors reducing the estimated churn risk.
+
+The explanations are ranked according to the magnitude and direction of their contributions.
+
+### SHAP Additive Validation
+
+The implementation verifies the additive reconstruction property of SHAP values in the model's log-odds space.
+
+The reconstructed model output is compared with the Logistic Regression decision function to ensure numerical consistency.
+
+The initial individual explanation achieved an absolute reconstruction error of approximately zero.
+
+### Interpretation and Limitations
+
+SHAP values represent model attribution in log-odds space and should not be interpreted as direct changes in churn probability.
+
+These contributions describe how the trained model uses customer features to produce predictions. They do not establish causal relationships between customer attributes and churn.
+
+### Explainability Artifacts
+
+- `artifacts/shap_analysis/shap_global_importance.csv`
+- `artifacts/shap_analysis/shap_global_importance.png`
+- `artifacts/shap_analysis/shap_global_summary.png`
+
+The individual explainability workflow is implemented in:
+
+- `src/evaluation/explain_predictions.py`
+
+---
+
+## Local Inference API Development
+
+A local inference API was developed using FastAPI to validate the integration between the trained machine learning pipeline, probability predictions, risk classification, and SHAP-based explainability.
+
+This implementation served as a functional prototype for defining the expected prediction request and response structure before developing the AWS production inference architecture.
+
+### API Architecture
+
+The local API loads the serialized Logistic Regression pipeline and initializes the SHAP explainer during application startup.
+
+The inference workflow follows these steps:
+
+1. Receive customer information through an HTTP request.
+2. Validate the input using Pydantic schemas.
+3. Apply the fitted preprocessing pipeline.
+4. Generate the customer churn probability.
+5. Produce a binary churn prediction.
+6. Assign a customer risk category.
+7. Calculate individual SHAP contributions.
+8. Return the prediction and its explanations as JSON.
+
+### Implemented Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks API availability and model loading status. |
+| POST | `/predict` | Generates churn predictions and SHAP explanations. |
+
+Interactive API documentation is provided through the automatically generated Swagger interface at `/docs`.
+
+### Prediction Response
+
+The prediction endpoint returns:
+
+- Churn probability.
+- Binary churn prediction.
+- Customer risk classification.
+- Five factors increasing churn risk.
+- Five factors reducing churn risk.
+
+### Example Prediction
+
+An example customer profile produced the following result:
+
+| Output | Result |
+|---|---:|
+| Churn Probability | 63.24% |
+| Binary Prediction | 1 |
+| Risk Level | High |
+
+The response also included individual SHAP contributions identifying the customer attributes associated with the prediction.
+
+### Development Status
+
+The local API was successfully executed and tested.
+
+Both endpoints returned successful responses, and the prediction endpoint generated the expected probability, risk classification, and SHAP explanations.
+
+**Important:** This API is a local prototype and is not the AWS production inference service. The production model will be trained and selected using Amazon SageMaker, and the AWS inference architecture will be implemented separately using AWS Lambda and Amazon API Gateway.
