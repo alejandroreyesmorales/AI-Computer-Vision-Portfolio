@@ -1,3 +1,4 @@
+
 # ============================================================
 # Python
 # ============================================================
@@ -128,6 +129,27 @@ projects/end-to-end-customer-churn-prediction/artifacts/final_evaluation/*
 !projects/end-to-end-customer-churn-prediction/artifacts/final_model/
 projects/end-to-end-customer-churn-prediction/artifacts/final_model/*
 !projects/end-to-end-customer-churn-prediction/artifacts/final_model/training_metadata.json
+
+# Allow probability calibration visualizations and metrics
+!projects/end-to-end-customer-churn-prediction/artifacts/probability_calibration/
+projects/end-to-end-customer-churn-prediction/artifacts/probability_calibration/*
+!projects/end-to-end-customer-churn-prediction/artifacts/probability_calibration/*.png
+!projects/end-to-end-customer-churn-prediction/artifacts/probability_calibration/*.json
+!projects/end-to-end-customer-churn-prediction/artifacts/probability_calibration/*.csv
+
+# Allow customer risk analysis visualizations and results
+!projects/end-to-end-customer-churn-prediction/artifacts/risk_analysis/
+projects/end-to-end-customer-churn-prediction/artifacts/risk_analysis/*
+!projects/end-to-end-customer-churn-prediction/artifacts/risk_analysis/*.png
+!projects/end-to-end-customer-churn-prediction/artifacts/risk_analysis/*.json
+!projects/end-to-end-customer-churn-prediction/artifacts/risk_analysis/*.csv
+
+# Allow SHAP explainability visualizations and results
+!projects/end-to-end-customer-churn-prediction/artifacts/shap_analysis/
+projects/end-to-end-customer-churn-prediction/artifacts/shap_analysis/*
+!projects/end-to-end-customer-churn-prediction/artifacts/shap_analysis/*.png
+!projects/end-to-end-customer-churn-prediction/artifacts/shap_analysis/*.json
+!projects/end-to-end-customer-churn-prediction/artifacts/shap_analysis/*.csv
 
 # ============================================================
 # MLflow

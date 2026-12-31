@@ -1,0 +1,17 @@
+{
+    "model": "Logistic_Regression",
+    "evaluation_method": "Out-of-fold predictions",
+    "cross_validation": {
+        "method": "StratifiedKFold",
+        "n_splits": 5,
+        "shuffle": true,
+        "random_state": 42
+    },
+    "n_samples": 5634,
+    "churn_prevalence": 0.2653532126375577,
+    "n_bins": 10,
+    "bin_strategy": "quantile",
+    "brier_score": 0.1350705363072685,
+    "baseline_brier_score": 0.19494088518048475,
+    "log_loss": 0.4167029729766481
+}

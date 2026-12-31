@@ -1,0 +1,26 @@
+{
+    "analysis": "Customer churn risk profile",
+    "source": "Out-of-fold training predictions",
+    "total_customers": 5634,
+    "overall_churn_rate": 0.2653532126375577,
+    "risk_thresholds": {
+        "low": {
+            "minimum": 0.0,
+            "maximum_exclusive": 0.187
+        },
+        "medium": {
+            "minimum_inclusive": 0.187,
+            "maximum_exclusive": 0.395
+        },
+        "high": {
+            "minimum_inclusive": 0.395,
+            "maximum": 1.0
+        }
+    },
+    "threshold_rationale": "Initial thresholds derived from exploratory out-of-fold probability segments. The boundaries were selected near observed segment boundaries to distinguish low, intermediate, and elevated churn risk.",
+    "limitations": [
+        "Thresholds are exploratory and based on training OOF predictions.",
+        "Independent test-set segment validation has not been performed.",
+        "Thresholds have not been optimized using business costs or retention benefits."
+    ]
+}
